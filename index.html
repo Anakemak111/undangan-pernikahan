@@ -235,12 +235,27 @@ function pluck(f){
   g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+1.6);
   o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+1.7);
 }
-function play(){
+function playSynth(){
   try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume();}catch(e){return}
   playing=true;$('music').textContent='❚❚';
   timer=setInterval(function(){pluck(notes[step%notes.length]);if(step%6==0)pluck(notes[step%notes.length]/2);step++},600);
 }
-function stop(){playing=false;clearInterval(timer);$('music').textContent='♪'}
+function stopSynth(){playing=false;clearInterval(timer);$('music').textContent='♪'}
+// Musik latar: file lagu.mp3 (satu folder dengan index.html). Jika tidak ada, pakai melodi cadangan.
+var au=new Audio('lagu.mp3'),auFail=false,want=false;
+au.loop=true;au.preload='auto';au.volume=.8;
+au.onerror=function(){auFail=true;if(want)playSynth()};
+function play(){
+  want=true;
+  if(!auFail){
+    playing=true;$('music').textContent='❚❚';
+    var p=au.play();
+    if(p&&p.catch){p.catch(function(){auFail=true;if(want)playSynth()})}
+    return;
+  }
+  playSynth();
+}
+function stop(){want=false;try{au.pause()}catch(e){}stopSynth();playing=false;$('music').textContent='♪'}
 $('music').onclick=function(){playing?stop():play()};
 $('openBtn').onclick=function(){$('cover').classList.add('open');play();window.scrollTo(0,0)};
 
